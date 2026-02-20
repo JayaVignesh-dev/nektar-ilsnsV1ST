@@ -1,0 +1,43 @@
+#!/bin/bash                                                                                                                                           
+
+# Slurm job options (job-name, compute nodes, job time)                                                                                               
+#SBATCH --job-name=DGrisBub
+
+#SBATCH --time=04:00:00                                                                                                                               
+#SBATCH --nodes=6                                                                                                                                     
+#SBATCH --tasks-per-node=128                                                                                                                          
+#SBATCH --cpus-per-task=1                                                                                                                             
+
+# Replace [budget code] below with your budget code (e.g. t01)                                                                                        
+#SBATCH --account=ecseak05                                                                                                                            
+#SBATCH --partition=standard                                                                                                                          
+#SBATCH --qos=standard
+
+#SBATCH --distribution=block:block                                                                                                                    
+#SBATCH --hint=nomultithread                                                                                                                          
+
+# Setup the job environment (this module needs to be loaded before any other modules)                                                                 
+#module load epcc-job-env                                                                                                                             
+#$ module --ignore_cache load "epcc-job-env"                                                                                                          
+# Set the number of threads to 1                                                                                                                      
+#   This prevents any threaded system libraries from automatically                                                                                    
+#   using threading.                                                                                                                                  
+export OMP_NUM_THREADS=1
+
+export NEK_DIR=/work/ecseak05/ecseak05/shared/nektar-ilsns
+export NEK_BUILD=$NEK_DIR/work/ecseak05/ecseak05/shared/nerktar++/build/dist/bin
+export LSS=$NEK_DIR/build/solvers/LSSolver
+export ILSNS=$NEK_DIR/build/solvers/ILSNSSolver
+export LD_LIBRARY_PATH==/opt/cray/pe/gcc/11.2.0/snos/lib64:$LD_LIBRARY_PATH:$NEK_DIR/build/ThirdParty/dist/lib:$NEK_DIR/build/dist/lib64:$LD_LIBRARY_PATH
+
+# Launch the parallel job                                                                                                                           
+srun --distribution=block:block --hint=nomultithread $ILSNS/ILSNSSolver LS_meshStr_Lby64H2LdFpBC.xml LS_ConditionsCG.xml
+
+for i in {0..24}
+do
+    srun --distribution=block:block --hint=nomultithread $NEK_DIR/FieldConvert LS_meshStr_Lby64H2LdFpBC.xml LS_meshStr_Lby64H2LdFpBC_$i.chk LS_meshStr_Lby64H2LdFpBC_$i.plt
+    srun --distribution=block:block --hint=nomultithread $NEK_DIR/FieldConvert LS_meshStr_Lby64H2LdFpBC.xml LS_meshStr_Lby64H2LdFpBC_$i.chk LS_meshStr_Lby64H2LdFpBC_$i.vtu
+done
+
+
+

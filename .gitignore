@@ -1,0 +1,35 @@
+.*
+!.gitignore
+!.gitlab-ci.yml
+!.gitattributes
+!.clang-format
+!.clang-tidy
+!.dockerignore
+!.gitlab-ci
+# Ignore builds and ThirdParty directories
+build
+buildDebug
+builds
+ThirdParty
+#IgnoreSimulationFiles
+core
+*_xml
+*.chk
+*.vtu
+*.fld
+*.out
+# Ignore .DS_Store sometimes created by OS X.
+.DS_Store
+# for the userguide
+*.pdf
+# Kdevelop project files
+*.kdev4
+# Sublime project files
+*.sublime-project
+*.sublime-workspace
+# CLion build directories
+cmake-build-*
+# Any python cache directories
+__pycache__
+# Generated CardiacEPSolver CellModel class
+solvers/CardiacEPSolver/CellModels/CellMLTest.*

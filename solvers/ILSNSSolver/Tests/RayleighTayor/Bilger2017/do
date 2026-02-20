@@ -1,0 +1,13 @@
+#!bin/sh
+
+MESH="LS_meshRT_L1H4align"
+COND="LS_ConditionsCG"
+OUTPUT="LS_meshStr_Lby64dFpBCextra"
+
+for i in {0..30}
+do
+    $NEK/FieldConvert $MESH.xml $COND.xml ${MESH}_$i.chk ${MESH}_$i.vtu
+    #$NEK/FieldConvert $MESH.xml $COND.xml ${OUTPUT}_$i.chk ${OUTPUT}_$i.vtu
+done
+
+

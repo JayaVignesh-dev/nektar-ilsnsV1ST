@@ -1,0 +1,448 @@
+diff a/solvers/ILSNSSolver/EquationSystems/VelocityCorrectionScheme.cpp b/solvers/ILSNSSolver/EquationSystems/VelocityCorrectionScheme.cpp	(rejected hunks)
+@@ -771,84 +770,83 @@ void VelocityCorrectionScheme::v_SolveUnsteadyStokesSystem(
+     }
+ 
+     size_t physTot = m_fields[0]->GetTotPoints();
+-    int nvel    = m_velocity.size();
+-    
++    int nvel       = m_velocity.size();
++
+     // Substep the pressure boundary condition if using substepping
+     m_extrapolation->SubStepSetPressureBCs(inarray, aii_Dt, m_kinvis);
+ 
+-    
+     //////////////////////////////////////////////////
+     Array<OneD, Array<OneD, NekDouble>> gradPhi(nvel);
+-    m_IntNorm = Array<OneD, Array<OneD, NekDouble>> (nvel);
++    m_IntNorm = Array<OneD, Array<OneD, NekDouble>>(nvel);
+ 
+     for (int i = 0; i < nvel; ++i)
+     {
+-      gradPhi[i] = Array<OneD, NekDouble>(physTot, 0.0);
+-      m_IntNorm[i] = Array<OneD, NekDouble>(physTot, 0.0);
++        gradPhi[i]   = Array<OneD, NekDouble>(physTot, 0.0);
++        m_IntNorm[i] = Array<OneD, NekDouble>(physTot, 0.0);
+     }
+ 
+     for (int i = 0; i < nvel; ++i)
+     {
+-      m_fields[nvel]->PhysDeriv(DirCartesianMap[i], inarray[nvel], gradPhi[i]);
++        m_fields[nvel]->PhysDeriv(DirCartesianMap[i], inarray[nvel],
++                                  gradPhi[i]);
+     }
+ 
+     Array<OneD, NekDouble> gradPhiMag(physTot, 0.0);
+     Array<OneD, NekDouble> tmp(physTot, 0.0);
+     for (int i = 0; i < nvel; ++i)
+     {
+-      Vmath::Vpow(physTot, gradPhi[i], 1, 2.0, tmp, 1);
+-      Vmath::Vadd(physTot, gradPhiMag, 1, tmp, 1, gradPhiMag, 1);
++        Vmath::Vpow(physTot, gradPhi[i], 1, 2.0, tmp, 1);
++        Vmath::Vadd(physTot, gradPhiMag, 1, tmp, 1, gradPhiMag, 1);
+     }
+ 
+     Vmath::Vsqrt(physTot, gradPhiMag, 1, gradPhiMag, 1);
+     Vmath::Vabs(physTot, gradPhiMag, 1, gradPhiMag, 1);
+     for (int i = 0; i < nvel; ++i)
+-      {
+-       	Vmath::Vdiv(physTot, gradPhi[i], 1, gradPhiMag, 1, m_IntNorm[i], 1);
+-      }
++    {
++        Vmath::Vdiv(physTot, gradPhi[i], 1, gradPhiMag, 1, m_IntNorm[i], 1);
++    }
+     /////////////////////////////////////////////
+-    
+-    
+-    //Set up scalar(phi) forcing term for LS equation                                                                                 
++
++    // Set up scalar(phi) forcing term for LS equation
+     LibUtilities::Timer timer;
+     timer.Start();
+     SetUpLevelSetForcing(inarray[nvel], m_F[nvel], aii_Dt);
+     timer.Stop();
+     timer.AccumulateRegion("Level Set Forcing");
+ 
+-    //Solve Level Set System                                                                                                          
++    // Solve Level Set System
+     timer.Start();
+-    SolveLevelSet(m_F[nvel], inarray[nvel], outarray[nvel], outarray[nvel+1], outarray[nvel+2], aii_Dt);
++    SolveLevelSet(m_F[nvel], inarray[nvel], outarray[nvel], outarray[nvel + 1],
++                  outarray[nvel + 2], aii_Dt);
+     timer.Stop();
+     timer.AccumulateRegion("Level Set Solve");
+ 
+-    
+     ///////Pseudo-substepping until convergence///////
+-    Array<OneD, NekDouble> prevPhi (physTot, 0.0);
++    Array<OneD, NekDouble> prevPhi(physTot, 0.0);
+     NekDouble Max = 0.0;
+     do
+-      {
++    {
+         timer.Start();
+         SetUpLevelSetForcing(outarray[nvel], m_F[nvel], aii_Dt);
+-	timer.Stop();
++        timer.Stop();
+         timer.AccumulateRegion("Level Set Forcing");
+ 
+         Vmath::Vcopy(physTot, outarray[nvel], 1, prevPhi, 1);
+ 
+         timer.Start();
+-        SolveLevelSet(m_F[nvel], inarray[nvel], outarray[nvel], outarray[nvel+1], outarray[nvel+2], aii_Dt);
++        SolveLevelSet(m_F[nvel], inarray[nvel], outarray[nvel],
++                      outarray[nvel + 1], outarray[nvel + 2], aii_Dt);
+         timer.Stop();
+-	timer.AccumulateRegion("Level Set Solve");
++        timer.AccumulateRegion("Level Set Solve");
+ 
+         Vmath::Vsub(physTot, outarray[nvel], 1, prevPhi, 1, prevPhi, 1);
+         Max = Vmath::Vmax(physTot, prevPhi, 1);
+         m_comm->AllReduce(Max, LibUtilities::ReduceMax);
+-      }while (Max > m_timestep);
++    } while (Max > m_timestep);
+     ///////////////////////////////////////////
+-    
+-    
++
+     // Set up forcing term for pressure Poisson equation
+-    //LibUtilities::Timer timer;
++    // LibUtilities::Timer timer;
+     timer.Start();
+     SetUpPressureForcing(inarray, m_F, aii_Dt);
+     timer.Stop();
+@@ -893,85 +892,85 @@ void VelocityCorrectionScheme::v_SolveUnsteadyStokesSystem(
+     }
+ }
+ 
+-
+-/**                                                                                                                    
+- * Forcing term for Level Set solver                                                                                                  
++/**
++ * Forcing term for Level Set solver
+  */
+ void VelocityCorrectionScheme::v_SetUpLevelSetForcing(
+-    const Array<OneD, NekDouble> &fields,
+-    Array<OneD, NekDouble> &Forcing, const NekDouble aii_Dt)
++    const Array<OneD, NekDouble> &fields, Array<OneD, NekDouble> &Forcing,
++    const NekDouble aii_Dt)
+ {
+ 
+     int i;
+     int nvel    = m_velocity.size();
+     int physTot = m_fields[nvel]->GetTotPoints();
+ 
+-    Vmath::Zero(physTot,Forcing,1);
++    Vmath::Zero(physTot, Forcing, 1);
+ 
+     Array<OneD, Array<OneD, NekDouble>> gradPhi(nvel);
+     Array<OneD, Array<OneD, NekDouble>> IntNorm(nvel);
+     for (i = 0; i < nvel; ++i)
+     {
+-      gradPhi[i] = Array<OneD, NekDouble>(physTot, 0.0);
+-      IntNorm[i] = Array<OneD, NekDouble>(physTot, 0.0);
++        gradPhi[i] = Array<OneD, NekDouble>(physTot, 0.0);
++        IntNorm[i] = Array<OneD, NekDouble>(physTot, 0.0);
+     }
+ 
+     for (i = 0; i < nvel; ++i)
+     {
+-      m_fields[nvel]->PhysDeriv(DirCartesianMap[i], fields, gradPhi[i]);
++        m_fields[nvel]->PhysDeriv(DirCartesianMap[i], fields, gradPhi[i]);
+     }
+ 
+     Array<OneD, NekDouble> gradPhiMag(physTot, 0.0);
+     Array<OneD, NekDouble> tmp(physTot, 0.0);
+     for (i = 0; i < nvel; ++i)
+     {
+-      Vmath::Vpow(physTot, gradPhi[i], 1, 2.0, tmp, 1);
+-      Vmath::Vadd(physTot, gradPhiMag, 1, tmp, 1, gradPhiMag, 1);
++        Vmath::Vpow(physTot, gradPhi[i], 1, 2.0, tmp, 1);
++        Vmath::Vadd(physTot, gradPhiMag, 1, tmp, 1, gradPhiMag, 1);
+     }
+     Vmath::Vsqrt(physTot, gradPhiMag, 1, gradPhiMag, 1);
+     Vmath::Vabs(physTot, gradPhiMag, 1, gradPhiMag, 1);
+ 
+     for (i = 0; i < nvel; ++i)
+-      {
++    {
+         Vmath::Vdiv(physTot, gradPhi[i], 1, gradPhiMag, 1, IntNorm[i], 1);
+-      }
++    }
+ 
+     Array<OneD, NekDouble> divIntNorm(physTot, 0.0);
+     Vmath::Zero(physTot, tmp, 1);
+     for (i = 0; i < nvel; ++i)
+-      {
++    {
+         m_fields[nvel]->PhysDeriv(DirCartesianMap[i], m_IntNorm[i], tmp);
+         Vmath::Vadd(physTot, divIntNorm, 1, tmp, 1, divIntNorm, 1);
+-      }
++    }
+ 
+-    //phiOnePhiTwo = (phi)* (1-phi)                                                                                                   
++    // phiOnePhiTwo = (phi)* (1-phi)
+     Array<OneD, NekDouble> oneMinusPhi(physTot, 0.0);
+     Array<OneD, NekDouble> phiOnephiTwo(physTot, 0.0);
+     Vmath::Ssub(physTot, 1.0, fields, 1, oneMinusPhi, 1);
+     Vmath::Vmul(physTot, fields, 1, oneMinusPhi, 1, phiOnephiTwo, 1);
+ 
+-    //OneMinusTwoPhi = 1-2phi                                                                                                       
++    // OneMinusTwoPhi = 1-2phi
+     Array<OneD, NekDouble> twoPhi(physTot, 0.0);
+     Array<OneD, NekDouble> oneMinusTwoPhi(physTot, 0.0);
+     Vmath::Smul(physTot, 2.0, fields, 1, twoPhi, 1);
+     Vmath::Ssub(physTot, 1.0, twoPhi, 1, oneMinusTwoPhi, 1);
+ 
+-    //gDI = gradPhi(Dot)IntNorm                                                                                                       
++    // gDI = gradPhi(Dot)IntNorm
+     Array<OneD, NekDouble> gDI(physTot, 0.0);
+     Vmath::Zero(physTot, tmp, 1);
+-     for (i = 0; i < nvel; ++i)
+-       {
+-         Vmath::Vmul(physTot, gradPhi[i], 1, m_IntNorm[i], 1, tmp, 1);
+-         Vmath::Vadd(physTot, tmp, 1, gDI, 1, gDI, 1);
+-       }
++    for (i = 0; i < nvel; ++i)
++    {
++        Vmath::Vmul(physTot, gradPhi[i], 1, m_IntNorm[i], 1, tmp, 1);
++        Vmath::Vadd(physTot, tmp, 1, gDI, 1, gDI, 1);
++    }
+ 
+     Array<OneD, NekDouble> Fc(physTot, 0.0);
+-                                                                                                                                    
+-    //V1: Fc = phiOnephiTwo*divIntNorm + oneMinusTwoPhi*gDI                                                                           
+-    Vmath::Vvtvvtp(physTot, phiOnephiTwo, 1, divIntNorm, 1, oneMinusTwoPhi, 1, gDI, 1, Fc, 1);                                      
++
++    // V1: Fc = phiOnephiTwo*divIntNorm + oneMinusTwoPhi*gDI
++    Vmath::Vvtvvtp(physTot, phiOnephiTwo, 1, divIntNorm, 1, oneMinusTwoPhi, 1,
++                   gDI, 1, Fc, 1);
+ 
+     /*
+-    //V2: Fc = div(phiOnephiTwo*IntNorm)                                                                                              
++    //V2: Fc = div(phiOnephiTwo*IntNorm)
+     for (i = 0; i < m_spacedim; ++i)
+        {
+          Vmath::Vmul(physTot, phiOnephiTwo, 1, m_IntNorm[i], 1, tmp, 1);
+@@ -1143,92 +1160,94 @@ void VelocityCorrectionScheme::v_SetUpViscousForcing(
+     }
+     */
+ 
+-    //calculate 1/nudt and 1/nu to multiply with inarray and forcing respectively
++    // calculate 1/nudt and 1/nu to multiply with inarray and forcing
++    // respectively
+     Array<OneD, NekDouble> aiiDtInvVisc(physTot, 0.0);
+     Array<OneD, NekDouble> InvVisc(physTot, 0.0);
+-    m_fields[nvel+2]->BwdTrans(m_fields[nvel+2]->GetCoeffs(), m_fields[nvel+2]->UpdatePhys());
+-    Vmath::Sdiv(physTot, -aii_dtinv,  m_fields[nvel+2]->GetPhys(), 1, aiiDtInvVisc, 1);
+-    Vmath::Sdiv(physTot, 1.0,  m_fields[nvel+2]->GetPhys(), 1, InvVisc, 1);
++    m_fields[nvel + 2]->BwdTrans(m_fields[nvel + 2]->GetCoeffs(),
++                                 m_fields[nvel + 2]->UpdatePhys());
++    Vmath::Sdiv(physTot, -aii_dtinv, m_fields[nvel + 2]->GetPhys(), 1,
++                aiiDtInvVisc, 1);
++    Vmath::Sdiv(physTot, 1.0, m_fields[nvel + 2]->GetPhys(), 1, InvVisc, 1);
+ 
+     for (int i = 0; i < nvel; ++i)
+-      {
+-        Vmath::Vvtvvtp(physTot, aiiDtInvVisc, 1, inarray[i], 1, InvVisc, 1, Forcing[i], 1, Forcing[i], 1);
+-      }
+-
++    {
++        Vmath::Vvtvvtp(physTot, aiiDtInvVisc, 1, inarray[i], 1, InvVisc, 1,
++                       Forcing[i], 1, Forcing[i], 1);
++    }
+ }
+ 
+-/**                                                                                                                                   
+- * Solve level set system                                                                                                  
++/**
++ * Solve level set system
+  */
+ void VelocityCorrectionScheme::v_SolveLevelSet(
+     const Array<OneD, NekDouble> &Forcing,
+-    const Array<OneD, NekDouble> &inarray,
+-    Array<OneD, NekDouble> &outarrayPhi,
+-    Array<OneD, NekDouble> &outarrayRho,
+-    Array<OneD, NekDouble> &outarrayVisc, const NekDouble aii_Dt)
++    const Array<OneD, NekDouble> &inarray, Array<OneD, NekDouble> &outarrayPhi,
++    Array<OneD, NekDouble> &outarrayRho, Array<OneD, NekDouble> &outarrayVisc,
++    const NekDouble aii_Dt)
+ {
+-  //inarray actually not used at present                                                                                         
+-  int nvel    = m_velocity.size();
+-  int physTot      = m_fields[nvel]->GetTotPoints();
+-  StdRegions::ConstFactorMap factors;
+-  StdRegions::VarCoeffMap varCoeffMap       = StdRegions::NullVarCoeffMap;
+-  MultiRegions::VarFactorsMap varFactorsMap = MultiRegions::NullVarFactorsMap;
+-  //AppendSVVFactors(factors,varFactorsMap);
+-  
+-                                                                                                                                    
+-   if (m_useSpecVanVisc)                                                                                                              
+-    {                                                                                                                                 
+-        factors[StdRegions::eFactorSVVCutoffRatio] = m_sVVCutoffRatio;                                                                
+-        factors[StdRegions::eFactorSVVDiffCoeff]   = m_sVVDiffCoeff / m_epsilon;                                                      
+-        if (m_svvVarDiffCoeff != NullNekDouble1DArray)                                                                                
+-        {                                                                                                                             
+-            if (m_IsSVVPowerKernel)                                                                                                   
+-            {                                                                                                                         
+-                varFactorsMap[StdRegions::eFactorSVVPowerKerDiffCoeff] =                                                              
+-                    m_svvVarDiffCoeff;                                                                                                
+-            }                                                                                                                         
+-            else                                                                                                                      
+-            {                                                                                                                         
+-                varFactorsMap[StdRegions::eFactorSVVDGKerDiffCoeff] =                                                                 
+-                    m_svvVarDiffCoeff;                                                                                                
+-            }                                                                                                                         
+-        }                                                                                                                             
+-    }    
+-
+-   
+-    if (m_useGJPStabilisation)                                                                                                        
+-        {                                                                                                                             
+-            factors[StdRegions::eFactorGJP] = m_GJPJumpScale / m_epsilon;                                                             
+-        }                                                                                                                             
+-   
+-
+-  factors[StdRegions::eFactorLambda] = 1.0 / aii_Dt / m_epsilon;
+-  //m_fields[nvel]->HelmSolve(Forcing, m_fields[nvel]->UpdateCoeffs(), factors);                                                      
+-  m_fields[nvel]->HelmSolve(Forcing, m_fields[nvel]->UpdateCoeffs(), factors, varCoeffMap, varFactorsMap);
+-  m_fields[nvel]->BwdTrans(m_fields[nvel]->GetCoeffs(), outarrayPhi);
+-   
+-  //f= fluid(gas) l=liquid                                                                                                            
+-  //Rho = rhof + (rhol-rhof)*phi = rhol*phi +rhof*(1-phi)                                                                            
+-  Vmath::Smul(physTot, m_rhol-m_rhof, outarrayPhi, 1, outarrayRho, 1);
+-  Vmath::Sadd(physTot, m_rhof, outarrayRho, 1, outarrayRho, 1);
+-  m_fields[nvel+1]->FwdTrans(outarrayRho, m_fields[nvel+1]->UpdateCoeffs());
+-  //m_fields[nvel+1]->FwdTransLocalElmt(outarrayRho, m_fields[nvel+1]->UpdateCoeffs());
+-  //m_fields[nvel+1]->LocalToGlobal();
+-  //m_fields[nvel+1]->GlobalToLocal();
+-                                                                                                                                      
+-  //Visc = viscf + (viscl-viscf)*phi = viscl*phi +viscf*(1-phi)                                                                       
+-  Vmath::Smul(physTot, m_viscl-m_viscf, outarrayPhi, 1, outarrayVisc, 1);
+-  Vmath::Sadd(physTot, m_viscf, outarrayVisc, 1, outarrayVisc, 1);
+-  Vmath::Vdiv(physTot, outarrayVisc, 1, outarrayRho, 1, outarrayVisc, 1);
+-  m_fields[nvel+2]->FwdTrans(outarrayVisc, m_fields[nvel+2]->UpdateCoeffs());
+-  //Vmath::Smul(physTot, m_viscl/m_rhol-m_viscf/m_rhof, outarrayPhi, 1, outarrayVisc, 1);
+-  //Vmath::Sadd(physTot, m_viscf/m_rhof, outarrayVisc, 1, outarrayVisc, 1);
+-  //m_fields[nvel+2]->FwdTransLocalElmt(outarrayVisc, m_fields[nvel+2]->UpdateCoeffs());
+-  //m_fields[nvel+2]->LocalToGlobal();
+-  //m_fields[nvel+2]->GlobalToLocal();
++    // inarray actually not used at present
++    int nvel    = m_velocity.size();
++    int physTot = m_fields[nvel]->GetTotPoints();
++    StdRegions::ConstFactorMap factors;
++    StdRegions::VarCoeffMap varCoeffMap       = StdRegions::NullVarCoeffMap;
++    MultiRegions::VarFactorsMap varFactorsMap = MultiRegions::NullVarFactorsMap;
++    // AppendSVVFactors(factors,varFactorsMap);
+ 
++    if (m_useSpecVanVisc)
++    {
++        factors[StdRegions::eFactorSVVCutoffRatio] = m_sVVCutoffRatio;
++        factors[StdRegions::eFactorSVVDiffCoeff]   = m_sVVDiffCoeff / m_epsilon;
++        if (m_svvVarDiffCoeff != NullNekDouble1DArray)
++        {
++            if (m_IsSVVPowerKernel)
++            {
++                varFactorsMap[StdRegions::eFactorSVVPowerKerDiffCoeff] =
++                    m_svvVarDiffCoeff;
++            }
++            else
++            {
++                varFactorsMap[StdRegions::eFactorSVVDGKerDiffCoeff] =
++                    m_svvVarDiffCoeff;
++            }
++        }
++    }
++
++    if (m_useGJPStabilisation)
++    {
++        factors[StdRegions::eFactorGJP] = m_GJPJumpScale / m_epsilon;
++    }
++
++    factors[StdRegions::eFactorLambda] = 1.0 / aii_Dt / m_epsilon;
++    // m_fields[nvel]->HelmSolve(Forcing, m_fields[nvel]->UpdateCoeffs(),
++    // factors);
++    m_fields[nvel]->HelmSolve(Forcing, m_fields[nvel]->UpdateCoeffs(), factors,
++                              varCoeffMap, varFactorsMap);
++    m_fields[nvel]->BwdTrans(m_fields[nvel]->GetCoeffs(), outarrayPhi);
++
++    // f= fluid(gas) l=liquid
++    // Rho = rhof + (rhol-rhof)*phi = rhol*phi +rhof*(1-phi)
++    Vmath::Smul(physTot, m_rhol - m_rhof, outarrayPhi, 1, outarrayRho, 1);
++    Vmath::Sadd(physTot, m_rhof, outarrayRho, 1, outarrayRho, 1);
++    m_fields[nvel + 1]->FwdTrans(outarrayRho,
++                                 m_fields[nvel + 1]->UpdateCoeffs());
++    // m_fields[nvel+1]->FwdTransLocalElmt(outarrayRho,
++    // m_fields[nvel+1]->UpdateCoeffs()); m_fields[nvel+1]->LocalToGlobal();
++    // m_fields[nvel+1]->GlobalToLocal();
++
++    // Visc = viscf + (viscl-viscf)*phi = viscl*phi +viscf*(1-phi)
++    Vmath::Smul(physTot, m_viscl - m_viscf, outarrayPhi, 1, outarrayVisc, 1);
++    Vmath::Sadd(physTot, m_viscf, outarrayVisc, 1, outarrayVisc, 1);
++    Vmath::Vdiv(physTot, outarrayVisc, 1, outarrayRho, 1, outarrayVisc, 1);
++    m_fields[nvel + 2]->FwdTrans(outarrayVisc,
++                                 m_fields[nvel + 2]->UpdateCoeffs());
++    // Vmath::Smul(physTot, m_viscl/m_rhol-m_viscf/m_rhof, outarrayPhi, 1,
++    // outarrayVisc, 1); Vmath::Sadd(physTot, m_viscf/m_rhof, outarrayVisc, 1,
++    // outarrayVisc, 1); m_fields[nvel+2]->FwdTransLocalElmt(outarrayVisc,
++    // m_fields[nvel+2]->UpdateCoeffs()); m_fields[nvel+2]->LocalToGlobal();
++    // m_fields[nvel+2]->GlobalToLocal();
+ }
+-  
++
+ /**
+  * Solve pressure system
+  */
+@@ -1243,20 +1262,22 @@ void VelocityCorrectionScheme::v_SolvePressure(
+     factors[StdRegions::eFactorLambda] = 0.0;
+ 
+     int nvel    = m_velocity.size();
+-    int physTot      = m_fields[nvel+1]->GetTotPoints();
++    int physTot = m_fields[nvel + 1]->GetTotPoints();
+ 
+-    //Calculate 1/rho to use as laplacian coefficients
++    // Calculate 1/rho to use as laplacian coefficients
+     Array<OneD, NekDouble> InvRho(physTot, 0.0);
+-    m_fields[nvel+1]->BwdTrans(m_fields[nvel+1]->GetCoeffs(), m_fields[nvel+1]->UpdatePhys());
+-    Vmath::Sdiv(physTot, 1.0, m_fields[nvel+1]->GetPhys(), 1, InvRho, 1);
++    m_fields[nvel + 1]->BwdTrans(m_fields[nvel + 1]->GetCoeffs(),
++                                 m_fields[nvel + 1]->UpdatePhys());
++    Vmath::Sdiv(physTot, 1.0, m_fields[nvel + 1]->GetPhys(), 1, InvRho, 1);
+     varCoeffMap[StdRegions::eVarCoeffD00] = InvRho;
+     varCoeffMap[StdRegions::eVarCoeffD11] = InvRho;
+ 
+-    auto gkey = m_pressure->HelmSolve(Forcing, m_pressure->UpdateCoeffs(), factors, varCoeffMap, varFactorsMap);
++    auto gkey = m_pressure->HelmSolve(Forcing, m_pressure->UpdateCoeffs(),
++                                      factors, varCoeffMap, varFactorsMap);
+     m_pressure->UnsetGlobalLinSys(gkey, true);
+ 
+     // Solver Pressure Poisson Equation
+-    //m_pressure->HelmSolve(Forcing, m_pressure->UpdateCoeffs(), factors);
++    // m_pressure->HelmSolve(Forcing, m_pressure->UpdateCoeffs(), factors);
+ 
+     // Add presure to outflow bc if using convective like BCs
+     m_extrapolation->AddPressureToOutflowBCs(m_kinvis);
+@@ -1277,17 +1298,18 @@ void VelocityCorrectionScheme::v_SolveViscous(
+     AppendSVVFactors(factors, varFactorsMap);
+     ComputeGJPNormalVelocity(inarray, varCoeffMap);
+ 
+-    size_t nvel    = m_velocity.size();
+-    int physTot      = m_fields[nvel]->GetTotPoints();
++    size_t nvel = m_velocity.size();
++    int physTot = m_fields[nvel]->GetTotPoints();
+ 
+-    //Calculate 1/nu to use as mass matrix coefficient
++    // Calculate 1/nu to use as mass matrix coefficient
+     Array<OneD, NekDouble> InvVisc(physTot, 0.0);
+-    m_fields[nvel+2]->BwdTrans(m_fields[nvel+2]->GetCoeffs(), m_fields[nvel+2]->UpdatePhys());
+-    Vmath::Sdiv(physTot, 1.0,  m_fields[nvel+2]->GetPhys(), 1, InvVisc, 1);
++    m_fields[nvel + 2]->BwdTrans(m_fields[nvel + 2]->GetCoeffs(),
++                                 m_fields[nvel + 2]->UpdatePhys());
++    Vmath::Sdiv(physTot, 1.0, m_fields[nvel + 2]->GetPhys(), 1, InvVisc, 1);
+     varCoeffMap[StdRegions::eVarCoeffMass] = InvVisc;
+ 
+     // Solve Helmholtz system and put in Physical space
+-    //for (int i = 0; i < m_nConvectiveFields; ++i)
++    // for (int i = 0; i < m_nConvectiveFields; ++i)
+     for (int i = 0; i < nvel; ++i)
+     {
+         // Add diffusion coefficient to GJP matrix operator (Implicit part)

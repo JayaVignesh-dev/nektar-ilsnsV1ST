@@ -1,0 +1,12 @@
+#!/bin/bash
+
+MESH="LS_meshStruc_L1H4"
+OUTPUT="LS_meshStruc_L1H4align"
+
+module load gmsh
+export NEK=/home/tt/ttjjm2/nektar-ilsns/build/dist/bin
+
+gmsh $MESH.geo -2
+$NEK/NekMesh $MESH.msh $MESH.xml:xml:uncompress
+$NEK/NekMesh -m peralign:surf1=200:surf2=400:dir=x $MESH.xml $OUTPUT.xml
+

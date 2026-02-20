@@ -1,0 +1,7 @@
+#!bin/sh
+rm -r *.chk
+rm -r *.opt
+rm -r *.fld
+rm -r *.vtu
+rm -r *~
+rm -r *_xml

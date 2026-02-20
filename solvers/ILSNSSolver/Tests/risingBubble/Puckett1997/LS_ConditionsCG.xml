@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<NEKTAR>
+    <EXPANSIONS>
+        <E COMPOSITE="C[1]" NUMMODES="3" TYPE="MODIFIED" FIELDS="u,v" />
+        <!--<E COMPOSITE="C[1]" NUMMODES="3" TYPE="MODIFIED" FIELDS="u,v,w" />-->
+        <E COMPOSITE="C[1]" NUMMODES="3" TYPE="MODIFIED" FIELDS="phi"   />
+	<E COMPOSITE="C[1]" NUMMODES="3" TYPE="MODIFIED" FIELDS="rho,visc"   />
+	<E COMPOSITE="C[1]" NUMMODES="3" TYPE="MODIFIED" FIELDS="p"     />
+    </EXPANSIONS>
+    
+    <CONDITIONS>
+        <PARAMETERS>
+            <P> FinTime         = 0.06                </P>
+            <P> TimeStep        = 0.0000005           </P>
+            <P> NumSteps        = FinTime/TimeStep    </P>
+            <P> IO_CheckSteps   = 5000                </P>
+            <P> IO_InfoSteps    = 5000                </P>
+	    <!--[dh=0.007/64] [dt=dh/250=0.0000004375]-->
+            <!--Interface width epsilon = (dh^(0.95))/2-->
+	    <P> epsilon         = ((0.007/64)^0.95)/4 </P>
+            <!--Surface tension Coefficient N/m-->
+	    <P> sigma           = 0.00                </P>
+	    <P> Re              = 1                   </P>
+	    <!--l=fluid1 f=fluid2-->
+            <!-- density and kinematic viscosity of gas-->
+	    <P> rhol            = 1.225               </P>
+	    <P> viscl           = 1.77625e-05         </P>
+	    <!-- density and kinematic viscosity of liquid-->
+	    <P> rhof            = 999.2               </P>
+	    <P> viscf           = 1.1377e-03          </P>
+	    <P> Kinvis          = viscl/rhol          </P>
+	    <!--INITIAL CONDITION PARAMETERS-->
+	    <!--bubble parameters centre, interface and radius-->
+            <P> Xc              = 0.0035               </P>
+	    <P> Yc              = 0.0035               </P>
+	    <P> eps             = epsilon             </P>
+	    <P> r               = 0.0015              </P>
+        </PARAMETERS>
+
+	 <TIMEINTEGRATIONSCHEME>
+          <METHOD> IMEX </METHOD>
+          <ORDER> 2 </ORDER>
+        </TIMEINTEGRATIONSCHEME>
+	
+        <SOLVERINFO>
+	    <I PROPERTY="SolverType"            VALUE="VelocityCorrectionScheme" />
+	    <I PROPERTY="EQTYPE"                VALUE="UnsteadyNavierStokes"     />
+	    <I PROPERTY="EvolutionOperator"     VALUE="Nonlinear"                />
+            <I PROPERTY="Projection"            VALUE="Continuous"               />
+	    <I PROPERTY="Driver"                VALUE="Standard"                 />
+        </SOLVERINFO>
+
+        <VARIABLES>
+            <V ID="0"> u </V>
+	    <V ID="1"> v </V>
+	    <!--<V ID="0"> w </V>-->
+	    <V ID="2"> phi </V>
+	    <V ID="3"> rho </V>
+	    <V ID="4"> visc </V>
+	    <V ID="5"> p </V>
+        </VARIABLES>
+
+        <BOUNDARYREGIONS>
+            <B ID="0"> C[100] </B>
+            <B ID="1"> C[200] </B>
+            <B ID="2"> C[300] </B>
+            <B ID="3"> C[400] </B>
+        </BOUNDARYREGIONS>
+
+        <BOUNDARYCONDITIONS>
+	  <!--Rectangular domain [length=0.007 height=0.014]-->
+	  <!--counterclockwise order-->
+	  <!--Bottom-->
+            <REGION REF="0">
+              <D VAR="u" VALUE="0" />
+	      <D VAR="v" VALUE="0" />
+	      <!--<D VAR="w" VALUE="0" />-->
+	      <D VAR="phi" VALUE="0" />
+	      <D VAR="rho" VALUE="rhof" />
+	      <D VAR="visc" VALUE="viscf/rhof" />
+	      <N VAR="p" VALUE="0" />	      
+            </REGION>
+	  <!--Right side-->
+            <REGION REF="1">
+              <D VAR="u" VALUE="0" />
+	      <N VAR="v" VALUE="0" />
+	      <!--<N VAR="w" VALUE="0" />-->
+	      <N VAR="phi" VALUE="0" />
+	      <N VAR="rho" VALUE="0" />
+	      <N VAR="visc" VALUE="0" />
+	      <N VAR="p" VALUE="0" />
+	    </REGION>
+	   <!--Top-->
+            <REGION REF="2">
+              <N VAR="u" VALUE="0" />
+	      <N VAR="v" VALUE="0" />
+	      <!--<N VAR="w" VALUE="0" />-->
+	      <N VAR="phi" VALUE="0" />
+	      <N VAR="rho" VALUE="0" />
+	      <N VAR="visc" VALUE="0" />
+	      <D VAR="p" VALUE="0" />
+            </REGION>
+	    <!--Left Side--> 
+            <REGION REF="3">
+	      <D VAR="u" VALUE="0" />
+	      <N VAR="v" VALUE="0" />
+	      <!--<N VAR="w" VALUE="0" />-->
+	      <N VAR="phi" VALUE="0" />
+	      <N VAR="rho" VALUE="0" />
+	      <N VAR="visc" VALUE="0" />
+	      <N VAR="p" VALUE="0" />
+            </REGION>
+        </BOUNDARYCONDITIONS>
+
+        <!--<FUNCTION NAME="InitialConditions">
+          <F VAR="u" FILE="restart16.rst" />
+	  <F VAR="v" FILE="restart16.rst" />
+          <F VAR="phi" FILE="restart16.rst" />                                                                                        
+          <F VAR="rho" FILE="restart16.rst" />
+	  <F VAR="visc" FILE="restart16.rst" />                                                                                       
+          <F VAR="p" FILE="restart16.rst" />      
+        </FUNCTION>-->
+
+	<FUNCTION NAME="Gravity">
+          <E VAR="u" VALUE="0" />
+          <E VAR="v" VALUE="-9.8" />
+          <E VAR="phi" VALUE="0" />
+          <E VAR="rho" VALUE="0" />
+          <E VAR="visc" VALUE="0" />
+          <E VAR="p" VALUE="0" />
+	</FUNCTION>
+	
+        <FUNCTION NAME="InitialConditions">
+	  <E VAR="u" VALUE="0" />
+          <E VAR="v" VALUE="0" />
+	  <E VAR="phi"  VALUE=" (1+exp((abs(sqrt((x-Xc)^2+(y-Yc)^2))-r)/eps))^(-1)" />
+	  <E VAR="rho" VALUE= "rhof + ((1+exp((abs(sqrt((x-Xc)^2+(y-Yc)^2))-r)/eps))^(-1))*(rhol-rhof)" />
+	  <E VAR="visc" VALUE= "viscf/rhof + ((1+exp((abs(sqrt((x-Xc)^2+(y-Yc)^2))-r)/eps))^(-1))*(viscl/rhol-viscf/rhof)" />
+	  <E VAR="p" VALUE="0" />
+        </FUNCTION>
+
+      </CONDITIONS>
+
+      <FORCING>
+        <FORCE TYPE="Body">
+            <BODYFORCE> Gravity </BODYFORCE>
+        </FORCE>
+      </FORCING>
+
+</NEKTAR>
